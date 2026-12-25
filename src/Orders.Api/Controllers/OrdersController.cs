@@ -54,4 +54,18 @@ public class OrdersController : ControllerBase
             .OrderByDescending(o => o.CreatedAt)
             .ToListAsync();
     }
+
+    [HttpPatch("{id:guid}/status")]
+public async Task<IActionResult> UpdateStatus(Guid id, UpdateOrderStatusRequest request)
+{
+    var order = await _db.Orders.FindAsync(id);
+    if (order is null) return NotFound();
+
+    if (!order.CanTransitionTo(request.Status))
+        return Conflict(new { error = $"{order.Status} durumundan {request.Status} durumuna geçilemez." });
+
+    order.Status = request.Status;
+    await _db.SaveChangesAsync();
+    return Ok(order);
+}
 }
