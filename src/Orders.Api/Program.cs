@@ -1,3 +1,4 @@
+using Orders.Api.Messaging;
 using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using Orders.Api.Data;
@@ -13,6 +14,8 @@ builder.Services.AddOpenApi();
 
 builder.Services.AddDbContext<OrdersDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
+
+builder.Services.AddSingleton<IOrderPublisher,             RabbitMqOrderPublisher>();
 
 var app = builder.Build();
 

@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Orders.Api.Data;
 using Orders.Api.Models;
 using Orders.Core;
+using Orders.Api.Messaging;
 
 namespace Orders.Api.Controllers;
 
@@ -11,8 +12,13 @@ namespace Orders.Api.Controllers;
 public class OrdersController : ControllerBase
 {
     private readonly OrdersDbContext _db;
+    private readonly IOrderPublisher _publisher;
 
-    public OrdersController(OrdersDbContext db) => _db = db;
+    public OrdersController(OrdersDbContext db, IOrderPublisher publisher)
+    {
+        _db = db;
+        _publisher = publisher;
+    }
 
     [HttpPost]
     public async Task<ActionResult<Order>> Create(CreateOrderRequest request)
@@ -26,6 +32,9 @@ public class OrdersController : ControllerBase
 
         _db.Orders.Add(order);
         await _db.SaveChangesAsync();
+
+        await _publisher.PublishOrderCreatedAsync(
+            new OrderCreatedMessage(order.Id, order.CustomerName, order.Amount, order.Currency));
 
         return CreatedAtAction(nameof(GetById), new { id = order.Id }, order);
     }
